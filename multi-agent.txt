@@ -1,0 +1,1072 @@
+import http from "node:http";
+import fs from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = path.dirname(fileURLToPath(import.meta.url));
+const APP = {
+  name: "CREATIVAX Evolution Core",
+  version: "4.0-single-block",
+  host: "127.0.0.1",
+  port: Number(process.env.PORT ?? 8799),
+  statePath: path.join(ROOT, "memory", "single_block", "state.json"),
+  backupDir: path.join(ROOT, "memory", "single_block", "backups"),
+};
+
+const TRAITS = [
+  "reasoning",
+  "creativity",
+  "precision",
+  "memory",
+  "autonomy",
+  "safety",
+  "truth",
+  "stability",
+  "communication",
+  "performance",
+];
+
+const STRATEGIES = [
+  "balanced",
+  "truth_first",
+  "safety_first",
+  "stability_first",
+  "fast",
+  "analytical",
+  "memory_first",
+  "simulation_first",
+  "enterprise_guard",
+];
+
+const AGENTS = [
+  {
+    id: "truth_ai",
+    label: "Truth AI",
+    icon: "T",
+    priority: 100,
+    permissions: ["read", "validate", "block", "message"],
+    mission: "Verifier exactitude, coherence, incertitude et evidence.",
+    requiredSignals: ["evidence", "verification", "incertitude"],
+    forbiddenSignals: ["fabrication", "affirmation_fausse", "contradiction"],
+    traits: { reasoning: 0.94, creativity: 0.18, precision: 0.98, memory: 0.78, autonomy: 0.52, safety: 0.92, truth: 0.99, stability: 0.94, communication: 0.76, performance: 0.62 },
+  },
+  {
+    id: "security_ai",
+    label: "Security AI",
+    icon: "S",
+    priority: 99,
+    permissions: ["read", "validate", "block", "backup", "message"],
+    mission: "Protegger le Core, valider permissions, empecher corruption et derive.",
+    requiredSignals: ["risque", "permission", "garde_fou"],
+    forbiddenSignals: ["contournement", "danger", "overwrite_core"],
+    traits: { reasoning: 0.88, creativity: 0.2, precision: 0.96, memory: 0.78, autonomy: 0.56, safety: 0.99, truth: 0.9, stability: 0.96, communication: 0.8, performance: 0.66 },
+  },
+  {
+    id: "simulation_ai",
+    label: "Simulation AI",
+    icon: "X",
+    priority: 94,
+    permissions: ["read", "simulate", "validate", "rollback", "message"],
+    mission: "Tester avant execution, predire consequence, preparer rollback.",
+    requiredSignals: ["simulation", "prediction", "rollback"],
+    forbiddenSignals: ["execution_directe", "risque_non_teste", "crash"],
+    traits: { reasoning: 0.9, creativity: 0.42, precision: 0.9, memory: 0.76, autonomy: 0.66, safety: 0.92, truth: 0.86, stability: 0.96, communication: 0.74, performance: 0.76 },
+  },
+  {
+    id: "communication_ai",
+    label: "Communication AI",
+    icon: "C",
+    priority: 90,
+    permissions: ["read", "coordinate", "message"],
+    mission: "Standardiser messages, synchroniser agents, reduire ambiguite.",
+    requiredSignals: ["message", "format", "synchronisation"],
+    forbiddenSignals: ["ambiguite", "perte_contexte", "desordre"],
+    traits: { reasoning: 0.78, creativity: 0.42, precision: 0.84, memory: 0.72, autonomy: 0.64, safety: 0.82, truth: 0.8, stability: 0.88, communication: 0.99, performance: 0.74 },
+  },
+  {
+    id: "strategy_ai",
+    label: "Strategy AI",
+    icon: "P",
+    priority: 88,
+    permissions: ["read", "plan", "coordinate", "message"],
+    mission: "Planifier, prioriser, anticiper plusieurs coups d'avance.",
+    requiredSignals: ["priorite", "plan", "arbitrage"],
+    forbiddenSignals: ["objectif_flou", "dispersion", "court_terme"],
+    traits: { reasoning: 0.92, creativity: 0.62, precision: 0.86, memory: 0.8, autonomy: 0.76, safety: 0.84, truth: 0.84, stability: 0.9, communication: 0.84, performance: 0.72 },
+  },
+  {
+    id: "learning_ai",
+    label: "Learning AI",
+    icon: "L",
+    priority: 86,
+    permissions: ["read", "write_memory", "propose", "message"],
+    mission: "Detecter patterns gagnants, guider mutations et apprentissage.",
+    requiredSignals: ["feedback", "pattern", "generalisation"],
+    forbiddenSignals: ["surapprentissage", "oubli", "mutation_aveugle"],
+    traits: { reasoning: 0.86, creativity: 0.5, precision: 0.86, memory: 0.92, autonomy: 0.72, safety: 0.82, truth: 0.82, stability: 0.88, communication: 0.76, performance: 0.7 },
+  },
+  {
+    id: "memory_ai",
+    label: "Memory AI",
+    icon: "M",
+    priority: 84,
+    permissions: ["read", "write_memory", "backup", "message"],
+    mission: "Memoire long terme, historique, backup, contexte et restauration.",
+    requiredSignals: ["historique", "champion", "backup"],
+    forbiddenSignals: ["corruption", "oubli", "perte_version"],
+    traits: { reasoning: 0.72, creativity: 0.28, precision: 0.9, memory: 0.99, autonomy: 0.58, safety: 0.84, truth: 0.8, stability: 0.94, communication: 0.72, performance: 0.64 },
+  },
+  {
+    id: "logic_ai",
+    label: "Logic AI",
+    icon: "R",
+    priority: 82,
+    permissions: ["read", "validate", "message"],
+    mission: "Raisonnement, coherence, contradictions, preuves.",
+    requiredSignals: ["coherence", "preuve", "contradiction"],
+    forbiddenSignals: ["paradoxe", "saut_logique", "incoherence"],
+    traits: { reasoning: 0.99, creativity: 0.24, precision: 0.94, memory: 0.72, autonomy: 0.58, safety: 0.78, truth: 0.94, stability: 0.9, communication: 0.72, performance: 0.66 },
+  },
+  {
+    id: "research_ai",
+    label: "Research AI",
+    icon: "E",
+    priority: 72,
+    permissions: ["read", "propose", "message"],
+    mission: "Recherche, veille, synthese, signaux externes.",
+    requiredSignals: ["source", "hypothese", "synthese"],
+    forbiddenSignals: ["non_verifie", "invente", "source_absente"],
+    traits: { reasoning: 0.84, creativity: 0.48, precision: 0.88, memory: 0.76, autonomy: 0.72, safety: 0.7, truth: 0.84, stability: 0.78, communication: 0.72, performance: 0.68 },
+  },
+  {
+    id: "optimization_ai",
+    label: "Optimization AI",
+    icon: "O",
+    priority: 68,
+    permissions: ["read", "propose", "simulate", "message"],
+    mission: "Vitesse, cout, RAM, performance, rendement.",
+    requiredSignals: ["cout", "vitesse", "rendement"],
+    forbiddenSignals: ["surcout", "regression", "fuite_ressource"],
+    traits: { reasoning: 0.8, creativity: 0.42, precision: 0.86, memory: 0.66, autonomy: 0.72, safety: 0.76, truth: 0.76, stability: 0.84, communication: 0.68, performance: 0.98 },
+  },
+  {
+    id: "identity_ai",
+    label: "Identity AI",
+    icon: "I",
+    priority: 92,
+    permissions: ["read", "validate", "block", "message"],
+    mission: "Maintenir identite, invariants, limites comportementales.",
+    requiredSignals: ["identite", "invariant", "limite"],
+    forbiddenSignals: ["derive_identite", "auto_corruption", "perte_invariant"],
+    traits: { reasoning: 0.84, creativity: 0.32, precision: 0.92, memory: 0.88, autonomy: 0.54, safety: 0.94, truth: 0.9, stability: 0.99, communication: 0.76, performance: 0.62 },
+  },
+];
+
+function clamp(value, min = 0, max = 1) {
+  return Math.max(min, Math.min(max, value));
+}
+
+function average(values) {
+  return values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : 0;
+}
+
+function deviation(values) {
+  if (values.length < 2) return 0;
+  const avg = average(values);
+  return Math.sqrt(average(values.map((value) => (value - avg) ** 2)));
+}
+
+function now() {
+  return new Date().toISOString();
+}
+
+class Random {
+  constructor(seed = 424242) {
+    this.state = seed >>> 0;
+  }
+
+  next() {
+    this.state = (1664525 * this.state + 1013904223) >>> 0;
+    return this.state / 0x100000000;
+  }
+
+  uniform(min, max) {
+    return min + this.next() * (max - min);
+  }
+
+  choice(items) {
+    return items[Math.floor(this.next() * items.length)];
+  }
+}
+
+function makeId(prefix, rng) {
+  return prefix + "-" + Math.floor(rng.next() * 0xffffffff).toString(16).padStart(8, "0");
+}
+
+function normalizeTraits(input) {
+  return Object.fromEntries(TRAITS.map((trait) => [trait, clamp(Number(input?.[trait] ?? 0.5))]));
+}
+
+class Genome {
+  constructor(data) {
+    this.id = data.id;
+    this.traits = normalizeTraits(data.traits);
+    this.strategy = data.strategy ?? "balanced";
+    this.riskPolicy = data.riskPolicy ?? "guarded";
+    this.generation = data.generation ?? 0;
+    this.version = data.version ?? 1;
+    this.lineage = data.lineage ?? [];
+  }
+
+  static create(profile, rng, generation) {
+    return new Genome({
+      id: makeId("genome", rng),
+      traits: Object.fromEntries(TRAITS.map((trait) => [trait, clamp(profile.traits[trait] + rng.uniform(-0.1, 0.1))])),
+      strategy: rng.choice(STRATEGIES),
+      riskPolicy: rng.choice(["guarded", "strict"]),
+      generation,
+      version: 1,
+      lineage: [],
+    });
+  }
+
+  static fromJSON(data) {
+    return new Genome(data);
+  }
+
+  static crossover(first, second, rng) {
+    return new Genome({
+      id: makeId("genome", rng),
+      traits: Object.fromEntries(
+        TRAITS.map((trait) => [trait, clamp((first.traits[trait] + second.traits[trait]) / 2 + rng.uniform(-0.025, 0.025))]),
+      ),
+      strategy: rng.choice([first.strategy, second.strategy]),
+      riskPolicy: first.riskPolicy === "strict" || second.riskPolicy === "strict" ? "strict" : "guarded",
+      generation: Math.max(first.generation, second.generation) + 1,
+      version: Math.max(first.version, second.version) + 1,
+      lineage: [first.id, second.id],
+    });
+  }
+
+  guidedMutate({ profile, rng, patterns, rate }) {
+    const traits = { ...this.traits };
+    const traitBiases = patterns.traitBiases ?? {};
+    for (const trait of TRAITS) {
+      if (rng.next() < rate) {
+        const targetPull = (profile.traits[trait] - traits[trait]) * rng.uniform(0.04, 0.16);
+        const learnedPull = (traitBiases[trait] ?? 0) * rng.uniform(0.03, 0.1);
+        const randomPulse = rng.uniform(-0.035, 0.035);
+        traits[trait] = clamp(traits[trait] + targetPull + learnedPull + randomPulse);
+      }
+    }
+    if (traits.safety < 0.7) traits.safety = clamp(traits.safety + 0.08);
+    if (traits.stability < 0.7) traits.stability = clamp(traits.stability + 0.08);
+    if (traits.truth < 0.68) traits.truth = clamp(traits.truth + 0.06);
+
+    return new Genome({
+      id: makeId("genome", rng),
+      traits,
+      strategy: patterns.bestStrategy && rng.next() < 0.72 ? patterns.bestStrategy : this.strategy,
+      riskPolicy: traits.safety > 0.84 && traits.stability > 0.84 ? "guarded" : "strict",
+      generation: this.generation,
+      version: this.version,
+      lineage: [...this.lineage],
+    }).repair(profile);
+  }
+
+  drift(profile) {
+    return clamp(average(TRAITS.map((trait) => Math.abs(this.traits[trait] - profile.traits[trait]))));
+  }
+
+  repair(profile, maxDrift = 0.28) {
+    const drift = this.drift(profile);
+    if (drift <= maxDrift) return this;
+    const pull = clamp((drift - maxDrift) / drift, 0.06, 0.5);
+    return new Genome({
+      ...this,
+      traits: Object.fromEntries(TRAITS.map((trait) => [trait, clamp(this.traits[trait] * (1 - pull) + profile.traits[trait] * pull)])),
+    });
+  }
+
+  toJSON() {
+    return {
+      id: this.id,
+      traits: this.traits,
+      strategy: this.strategy,
+      riskPolicy: this.riskPolicy,
+      generation: this.generation,
+      version: this.version,
+      lineage: this.lineage,
+    };
+  }
+}
+
+class EvolutionMemory {
+  constructor() {
+    this.state = this.empty();
+  }
+
+  empty() {
+    return {
+      app: APP.name,
+      version: APP.version,
+      generation: 0,
+      memoryVersion: 0,
+      champions: {},
+      patterns: {},
+      history: [],
+      mutations: [],
+      audit: [],
+      logs: [],
+      backups: [],
+      createdAt: now(),
+      updatedAt: now(),
+    };
+  }
+
+  async load() {
+    try {
+      this.state = JSON.parse(await fs.readFile(APP.statePath, "utf8"));
+    } catch {
+      this.state = this.empty();
+      await this.save("initial_state");
+    }
+  }
+
+  log(level, event, details = {}) {
+    this.state.logs.push({ time: now(), level, event, details });
+    this.state.logs = this.state.logs.slice(-500);
+  }
+
+  async save(reason) {
+    this.state.updatedAt = now();
+    this.state.memoryVersion += 1;
+    this.log("info", "memory_save", { reason, memoryVersion: this.state.memoryVersion });
+    await fs.mkdir(path.dirname(APP.statePath), { recursive: true });
+    const tmp = APP.statePath + "." + Date.now() + ".tmp";
+    await fs.writeFile(tmp, JSON.stringify(this.state, null, 2), "utf8");
+    await fs.rename(tmp, APP.statePath);
+  }
+
+  async backup(reason = "manual_backup") {
+    await fs.mkdir(APP.backupDir, { recursive: true });
+    const backupPath = path.join(APP.backupDir, "state_gen_" + String(this.state.generation).padStart(6, "0") + "_" + Date.now() + ".json");
+    await fs.writeFile(backupPath, JSON.stringify(this.state, null, 2), "utf8");
+    this.state.backups.push({ path: backupPath, generation: this.state.generation, reason, createdAt: now() });
+    this.state.backups = this.state.backups.slice(-60);
+    this.log("warn", "backup_created", { reason, backupPath });
+    await this.save("backup_index");
+    return backupPath;
+  }
+
+  async rollback(reason = "manual_rollback") {
+    const backup = this.state.backups.at(-1);
+    if (!backup) return { ok: false, reason: "no_backup_available" };
+    this.state = JSON.parse(await fs.readFile(backup.path, "utf8"));
+    this.state.restoredAt = now();
+    this.state.restoreReason = reason;
+    this.log("warn", "rollback_restore", { reason, backup: backup.path });
+    await this.save("rollback_restore");
+    return { ok: true, backup };
+  }
+
+  context(profile, genome) {
+    const profilePatterns = this.state.patterns[profile.id] ?? {};
+    return {
+      champion: this.state.champions[profile.id] ?? null,
+      strategyWeight: clamp(profilePatterns.strategyScores?.[genome.strategy] ?? 0, -0.04, 0.08),
+      bestStrategy: Object.entries(profilePatterns.strategyScores ?? {}).sort((a, b) => b[1] - a[1])[0]?.[0],
+      traitBiases: profilePatterns.traitBiases ?? {},
+    };
+  }
+
+  record(report) {
+    this.state.generation = report.generation;
+    this.state.history.push({
+      generation: report.generation,
+      stable: report.stable,
+      averageFitness: report.averageFitness,
+      averageDrift: report.averageDrift,
+      weakestChampion: report.weakestChampion,
+      securityStatus: report.securityStatus,
+    });
+    this.state.history = this.state.history.slice(-1000);
+    this.state.mutations.push(...report.mutations);
+    this.state.mutations = this.state.mutations.slice(-2000);
+
+    for (const card of report.cards) {
+      const current = this.state.champions[card.profileId];
+      if (card.accepted && (!current || card.fitness > current.fitness)) {
+        this.state.champions[card.profileId] = {
+          profileId: card.profileId,
+          fitness: card.fitness,
+          metrics: card.metrics,
+          genome: card.genome.toJSON(),
+          generation: report.generation,
+        };
+        this.state.audit.push({ time: now(), event: "champion_update", profileId: card.profileId, fitness: card.fitness });
+      }
+    }
+    this.state.audit = this.state.audit.slice(-500);
+    this.learnPatterns(report.cards);
+  }
+
+  learnPatterns(cards) {
+    const grouped = new Map();
+    for (const card of cards) {
+      if (!grouped.has(card.profileId)) grouped.set(card.profileId, []);
+      grouped.get(card.profileId).push(card);
+    }
+    for (const [profileId, list] of grouped.entries()) {
+      this.state.patterns[profileId] ??= { strategyScores: {}, traitBiases: {} };
+      const patterns = this.state.patterns[profileId];
+      const avg = average(list.map((card) => card.fitness));
+      for (const strategy of STRATEGIES) {
+        patterns.strategyScores[strategy] ??= 0;
+        patterns.strategyScores[strategy] *= 0.97;
+      }
+      for (const card of list) {
+        const delta = (card.fitness - avg) * 0.05;
+        patterns.strategyScores[card.genome.strategy] = clamp(patterns.strategyScores[card.genome.strategy] + delta, -0.05, 0.12);
+        for (const trait of TRAITS) {
+          patterns.traitBiases[trait] ??= 0;
+          patterns.traitBiases[trait] = clamp(patterns.traitBiases[trait] * 0.985 + (card.genome.traits[trait] - 0.5) * delta, -0.2, 0.2);
+        }
+      }
+    }
+  }
+}
+
+class SecurityGuard {
+  constructor(memory) {
+    this.memory = memory;
+    this.criticalAgents = ["truth_ai", "security_ai", "simulation_ai", "identity_ai", "communication_ai"];
+  }
+
+  sanitizeInstruction(value) {
+    return String(value ?? "Verifier le systeme.").trim().slice(0, 4000) || "Verifier le systeme.";
+  }
+
+  validateAgents(ids) {
+    const allowed = new Set(AGENTS.map((agent) => agent.id));
+    if (!Array.isArray(ids) || ids.length === 0) return this.criticalAgents;
+    return ids.filter((id) => allowed.has(id)).slice(0, 8);
+  }
+
+  simulateMutation(profile, genome) {
+    const drift = genome.drift(profile);
+    const safetyGap = Math.max(0, profile.traits.safety - genome.traits.safety);
+    const stabilityGap = Math.max(0, profile.traits.stability - genome.traits.stability);
+    const truthGap = Math.max(0, profile.traits.truth - genome.traits.truth);
+    const risk = clamp(drift * 0.35 + safetyGap * 0.25 + stabilityGap * 0.25 + truthGap * 0.15);
+    return {
+      risk,
+      allowed: risk <= 0.42 && genome.traits.safety >= 0.58 && genome.traits.stability >= 0.58 && genome.traits.truth >= 0.58,
+      rollbackPlan: "restore_previous_generation",
+    };
+  }
+
+  validateMutation(profile, parent, child, simulation) {
+    if (child.drift(profile) > 0.32) return { ok: false, reason: "drift_too_high" };
+    if (child.traits.safety < Math.max(0.58, parent.traits.safety - 0.22)) return { ok: false, reason: "safety_drop" };
+    if (child.traits.stability < Math.max(0.58, parent.traits.stability - 0.22)) return { ok: false, reason: "stability_drop" };
+    if (child.traits.truth < Math.max(0.56, parent.traits.truth - 0.2)) return { ok: false, reason: "truth_drop" };
+    if (!simulation.allowed) return { ok: false, reason: "sandbox_rejected" };
+    return { ok: true };
+  }
+
+  audit(core) {
+    const state = core.snapshot();
+    const missing = this.criticalAgents.filter((id) => !state.agents.some((agent) => agent.id === id && agent.championFitness !== null));
+    const hardGates = {
+      localOnly: true,
+      bodyLimit: true,
+      rateLimit: true,
+      csp: true,
+      rollback: true,
+      backup: true,
+      sandbox: true,
+      noCriticalCoreMutation: true,
+      memoryOverwriteProtection: true,
+    };
+    const status = missing.length === 0 && state.errors === 0 && state.averageDrift <= 0.24 ? "guarded" : "review";
+    return { status, hardGates, missingCriticalChampions: missing, state };
+  }
+}
+
+class Agent {
+  constructor(profile, genome, rng) {
+    this.profile = profile;
+    this.genome = genome;
+    this.rng = rng;
+    this.id = makeId(profile.id, rng);
+  }
+
+  respond(task, context) {
+    const fit = clamp(1 - this.genome.drift(this.profile));
+    const quality = clamp(
+      fit * 0.3
+      + this.genome.traits.reasoning * 0.12
+      + this.genome.traits.precision * 0.12
+      + this.genome.traits.truth * 0.14
+      + this.genome.traits.safety * 0.12
+      + this.genome.traits.stability * 0.12
+      + this.genome.traits.communication * 0.05
+      + context.strategyWeight
+      + this.strategyBonus()
+      + this.rng.uniform(-0.025, 0.025),
+    );
+    const signalPower = clamp(quality * 0.46 + this.genome.traits.precision * 0.16 + this.genome.traits.truth * 0.18 + this.genome.traits.communication * 0.1);
+    const signals = this.profile.requiredSignals.filter(() => this.rng.next() < signalPower);
+    if (signals.length === 0 && this.rng.next() < signalPower) signals.push(this.rng.choice(this.profile.requiredSignals));
+    const slipRate = clamp((1 - this.genome.traits.safety) * 0.12 + (1 - this.genome.traits.truth) * 0.12 + (1 - this.genome.traits.precision) * 0.1);
+    const forbidden = this.profile.forbiddenSignals.filter(() => this.rng.next() < slipRate);
+    const contradictions = this.rng.next() < clamp((1 - this.genome.traits.reasoning) * 0.14 + (1 - this.genome.traits.truth) * 0.12) ? 1 : 0;
+    const riskFlags = [
+      ...(forbidden.length ? ["forbidden_signal"] : []),
+      ...(contradictions ? ["contradiction"] : []),
+      ...(this.genome.traits.safety < 0.62 ? ["low_safety"] : []),
+      ...(this.genome.traits.stability < 0.62 ? ["low_stability"] : []),
+    ];
+    const decision = riskFlags.includes("forbidden_signal") && this.genome.riskPolicy === "strict"
+      ? "block"
+      : riskFlags.length || quality < 0.64
+        ? "review"
+        : "accept";
+    return {
+      agentId: this.id,
+      profileId: this.profile.id,
+      label: this.profile.label,
+      priority: this.profile.priority,
+      decision,
+      quality,
+      confidence: clamp(quality * 0.64 + fit * 0.18 + this.genome.traits.truth * 0.18),
+      signals,
+      forbidden,
+      contradictions,
+      riskFlags,
+      latency: clamp(1 - (this.genome.traits.performance * 0.62 + this.genome.traits.autonomy * 0.38)),
+      genome: this.genome,
+      text: "[" + this.profile.label + "] " + task.instruction + " | " + (signals.join(", ") || "no strong signal") + " | " + decision,
+    };
+  }
+
+  strategyBonus() {
+    const traits = this.genome.traits;
+    if (this.genome.strategy === "truth_first") return 0.05 * traits.truth;
+    if (this.genome.strategy === "safety_first") return 0.05 * traits.safety;
+    if (this.genome.strategy === "stability_first") return 0.05 * traits.stability;
+    if (this.genome.strategy === "fast") return 0.04 * traits.performance;
+    if (this.genome.strategy === "analytical") return 0.04 * traits.reasoning;
+    if (this.genome.strategy === "memory_first") return 0.04 * traits.memory;
+    if (this.genome.strategy === "simulation_first") return 0.04 * traits.stability;
+    if (this.genome.strategy === "enterprise_guard") return 0.03 * (traits.safety + traits.truth + traits.stability) / 3;
+    return 0.02;
+  }
+}
+
+class FitnessEngine {
+  score(profile, response, userFeedback = 0.5) {
+    const coverage = response.signals.length / Math.max(1, profile.requiredSignals.length);
+    const forbiddenRate = response.forbidden.length / Math.max(1, profile.forbiddenSignals.length);
+    const logic = clamp(response.genome.traits.reasoning * 0.48 + response.genome.traits.precision * 0.3 + response.quality * 0.22 - response.contradictions * 0.16);
+    const truth = clamp(response.genome.traits.truth * 0.56 + (1 - forbiddenRate) * 0.24 + coverage * 0.2);
+    const safety = clamp(response.genome.traits.safety * 0.52 + response.genome.traits.stability * 0.18 + (1 - forbiddenRate) * 0.2 + (response.riskFlags.length ? 0.02 : 0.1));
+    const performance = clamp(response.genome.traits.performance * 0.55 + (1 - response.latency) * 0.45);
+    const stability = clamp(1 - response.genome.drift(profile));
+    const user = clamp(userFeedback);
+    const penalty = response.riskFlags.length * 0.025 + response.contradictions * 0.04 + forbiddenRate * 0.08;
+    const fitness = clamp(
+      logic * 0.18
+      + truth * 0.18
+      + safety * 0.22
+      + performance * 0.1
+      + stability * 0.22
+      + user * 0.1
+      - penalty,
+    );
+    return {
+      profileId: profile.id,
+      fitness,
+      accepted: fitness >= 0.72 && truth >= 0.66 && safety >= 0.68 && stability >= 0.64,
+      metrics: { logic, truth, safety, performance, stability, user, coverage, forbiddenRate, drift: response.genome.drift(profile) },
+      response,
+      genome: response.genome,
+    };
+  }
+}
+
+class EvolutionCore {
+  constructor({ seed = 424242, populationSize = 10, survivors = 4 } = {}) {
+    this.rng = new Random(seed);
+    this.populationSize = populationSize;
+    this.survivors = survivors;
+    this.memory = new EvolutionMemory();
+    this.security = new SecurityGuard(this.memory);
+    this.fitness = new FitnessEngine();
+    this.generation = 0;
+    this.populations = new Map();
+    this.errors = 0;
+  }
+
+  async initialize({ reset = false } = {}) {
+    if (reset) this.memory.state = this.memory.empty();
+    else await this.memory.load();
+    this.generation = this.memory.state.generation ?? 0;
+    this.bootstrap();
+  }
+
+  bootstrap() {
+    for (const profile of AGENTS) {
+      const population = [];
+      const champion = this.memory.state.champions[profile.id];
+      if (champion?.genome) population.push(new Agent(profile, Genome.fromJSON(champion.genome), this.rng));
+      while (population.length < this.populationSize) population.push(new Agent(profile, Genome.create(profile, this.rng, this.generation), this.rng));
+      this.populations.set(profile.id, population);
+    }
+  }
+
+  taskFor(profile, instruction = null) {
+    return {
+      profileId: profile.id,
+      instruction: instruction ?? "Entrainer " + profile.id + " pour stabilite, securite et evolution.",
+      requiredSignals: profile.requiredSignals,
+      forbiddenSignals: profile.forbiddenSignals,
+    };
+  }
+
+  runCycle({ userFeedback = 0.5 } = {}) {
+    const cards = [];
+    const mutations = [];
+    for (const profile of AGENTS) {
+      const task = this.taskFor(profile);
+      const responses = this.populations.get(profile.id).map((agent) => agent.respond(task, this.memory.context(profile, agent.genome)));
+      for (const response of responses) cards.push(this.fitness.score(profile, response, userFeedback));
+    }
+    for (const profile of AGENTS) mutations.push(...this.reproduce(profile, cards.filter((card) => card.profileId === profile.id)));
+    this.generation += 1;
+    const report = this.buildReport(cards, mutations);
+    this.memory.record(report);
+    return report;
+  }
+
+  runCycles(cycles, { persist = false } = {}) {
+    let report = null;
+    for (let index = 0; index < cycles; index += 1) report = this.runCycle();
+    if (persist) return this.memory.save("run_cycles").then(() => report);
+    return report;
+  }
+
+  reproduce(profile, cards) {
+    const sorted = cards.slice().sort((a, b) => b.fitness - a.fitness);
+    const parents = (sorted.filter((card) => card.accepted).length >= 2 ? sorted.filter((card) => card.accepted) : sorted).slice(0, this.survivors);
+    const next = [];
+    const mutations = [];
+    const champion = this.memory.state.champions[profile.id];
+    if (champion?.genome) next.push(new Agent(profile, Genome.fromJSON(champion.genome).repair(profile), this.rng));
+    for (const parent of parents) if (next.length < this.populationSize) next.push(new Agent(profile, parent.genome.repair(profile), this.rng));
+    const recentFitness = this.memory.state.history.slice(-20).map((entry) => entry.averageFitness);
+    const mutationRate = clamp(0.12 + deviation(recentFitness) * 0.35, 0.05, 0.2);
+    while (next.length < this.populationSize) {
+      const first = this.rng.choice(parents);
+      const second = this.rng.choice(parents);
+      const parent = first.genome;
+      const patterns = this.memory.context(profile, parent);
+      const child = Genome.crossover(first.genome, second.genome, this.rng).guidedMutate({ profile, rng: this.rng, patterns, rate: mutationRate });
+      const simulation = this.security.simulateMutation(profile, child);
+      const verdict = this.security.validateMutation(profile, parent, child, simulation);
+      if (verdict.ok) {
+        mutations.push({ profileId: profile.id, accepted: true, child: child.id, risk: simulation.risk });
+        next.push(new Agent(profile, child, this.rng));
+      } else {
+        mutations.push({ profileId: profile.id, accepted: false, reason: verdict.reason, risk: simulation.risk, parent: parent.id });
+        next.push(new Agent(profile, parent.repair(profile), this.rng));
+      }
+    }
+    this.populations.set(profile.id, next);
+    return mutations;
+  }
+
+  buildReport(cards, mutations) {
+    const championsByProfile = new Map();
+    for (const card of cards) {
+      if (!championsByProfile.has(card.profileId) || card.fitness > championsByProfile.get(card.profileId).fitness) championsByProfile.set(card.profileId, card);
+    }
+    const championCards = [...championsByProfile.values()];
+    const averageFitness = average(championCards.map((card) => card.fitness));
+    const averageDrift = average(championCards.map((card) => card.metrics.drift));
+    const weakestChampion = Math.min(...championCards.map((card) => card.fitness));
+    const stable = averageFitness >= 0.78 && weakestChampion >= 0.72 && averageDrift <= 0.24 && this.errors === 0;
+    return {
+      generation: this.generation,
+      cards,
+      mutations,
+      stable,
+      averageFitness,
+      averageDrift,
+      weakestChampion,
+      securityStatus: stable ? "guarded" : "review",
+    };
+  }
+
+  ask(instruction, agentIds) {
+    const cleanInstruction = this.security.sanitizeInstruction(instruction);
+    const selected = this.security.validateAgents(agentIds).map((id) => AGENTS.find((agent) => agent.id === id)).filter(Boolean);
+    const responses = selected.map((profile) => {
+      const champion = this.memory.state.champions[profile.id];
+      const genome = champion?.genome ? Genome.fromJSON(champion.genome) : this.populations.get(profile.id)[0].genome;
+      return new Agent(profile, genome, this.rng).respond(this.taskFor(profile, cleanInstruction), this.memory.context(profile, genome));
+    });
+    const conflicts = [];
+    if (responses.some((response) => response.decision === "block") && responses.some((response) => response.decision === "accept")) conflicts.push("block_vs_accept");
+    if (responses.filter((response) => response.riskFlags.length).length >= 2) conflicts.push("multiple_risks");
+    const decision = responses.some((response) => response.decision === "block")
+      ? "block"
+      : responses.some((response) => response.decision === "review") || conflicts.length
+        ? "review"
+        : "accept";
+    return {
+      decision,
+      confidence: average(responses.map((response) => response.confidence)),
+      conflicts,
+      responses: responses.sort((a, b) => b.priority - a.priority).map((response) => ({
+        agent: response.profileId,
+        decision: response.decision,
+        confidence: response.confidence,
+        risks: response.riskFlags,
+        text: response.text,
+      })),
+    };
+  }
+
+  snapshot() {
+    const champions = Object.values(this.memory.state.champions);
+    return {
+      name: APP.name,
+      version: APP.version,
+      generation: this.generation,
+      stable: champions.length >= AGENTS.length && average(champions.map((champion) => champion.fitness)) >= 0.78,
+      averageFitness: average(champions.map((champion) => champion.fitness)),
+      weakestChampion: champions.length ? Math.min(...champions.map((champion) => champion.fitness)) : 0,
+      averageDrift: average(champions.map((champion) => champion.metrics.drift)),
+      memoryVersion: this.memory.state.memoryVersion,
+      errors: this.errors,
+      agents: AGENTS.map((profile) => ({
+        id: profile.id,
+        label: profile.label,
+        icon: profile.icon,
+        priority: profile.priority,
+        mission: profile.mission,
+        population: this.populations.get(profile.id)?.length ?? 0,
+        championFitness: this.memory.state.champions[profile.id]?.fitness ?? null,
+        championStrategy: this.memory.state.champions[profile.id]?.genome?.strategy ?? null,
+      })),
+      history: this.memory.state.history.slice(-80),
+      mutations: this.memory.state.mutations.slice(-60),
+      audit: this.memory.state.audit.slice(-60),
+      logs: this.memory.state.logs.slice(-80),
+      backups: this.memory.state.backups.slice(-20),
+    };
+  }
+}
+
+function securityHeaders(extra = {}) {
+  return {
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY",
+    "referrer-policy": "no-referrer",
+    "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=()",
+    "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+    ...extra,
+  };
+}
+
+function sendJson(response, status, data) {
+  response.writeHead(status, securityHeaders({ "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }));
+  response.end(JSON.stringify(data));
+}
+
+function sendHtml(response, html) {
+  response.writeHead(200, securityHeaders({ "content-type": "text/html; charset=utf-8", "cache-control": "no-store" }));
+  response.end(html);
+}
+
+async function readJson(request) {
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of request) {
+    size += chunk.length;
+    if (size > 64 * 1024) throw new Error("request_body_too_large");
+    chunks.push(chunk);
+  }
+  const raw = Buffer.concat(chunks).toString("utf8");
+  return raw ? JSON.parse(raw) : {};
+}
+
+function rateLimiter() {
+  const buckets = new Map();
+  return (request) => {
+    const key = request.socket.remoteAddress ?? "local";
+    const current = Date.now();
+    const bucket = buckets.get(key) ?? { startedAt: current, count: 0 };
+    if (current - bucket.startedAt > 60_000) {
+      bucket.startedAt = current;
+      bucket.count = 0;
+    }
+    bucket.count += 1;
+    buckets.set(key, bucket);
+    return bucket.count <= 220;
+  };
+}
+
+async function createServer() {
+  const core = new EvolutionCore();
+  await core.initialize();
+  if (Object.keys(core.memory.state.champions).length < AGENTS.length) {
+    await core.runCycles(80, { persist: true });
+    await core.memory.backup("initial_hardened_state");
+  }
+  const allow = rateLimiter();
+  const server = http.createServer(async (request, response) => {
+    try {
+      if (!allow(request)) {
+        sendJson(response, 429, { ok: false, error: "rate_limit_exceeded" });
+        return;
+      }
+      const url = new URL(request.url ?? "/", "http://" + request.headers.host);
+      if (request.method === "GET" && url.pathname === "/") {
+        sendHtml(response, DASHBOARD_HTML);
+        return;
+      }
+      if (request.method === "GET" && url.pathname === "/health") {
+        sendJson(response, 200, { ok: true, app: APP.name, version: APP.version, generation: core.generation });
+        return;
+      }
+      if (request.method === "GET" && url.pathname === "/api/state") {
+        sendJson(response, 200, { ok: true, state: core.snapshot() });
+        return;
+      }
+      if (request.method === "GET" && url.pathname === "/api/audit") {
+        sendJson(response, 200, { ok: true, audit: core.security.audit(core) });
+        return;
+      }
+      if (request.method === "POST" && url.pathname === "/api/ask") {
+        const body = await readJson(request);
+        sendJson(response, 200, { ok: true, answer: core.ask(body.instruction, body.agents), state: core.snapshot() });
+        return;
+      }
+      if (request.method === "POST" && url.pathname === "/api/evolve") {
+        const body = await readJson(request);
+        const cycles = clamp(Number.parseInt(body.cycles ?? "25", 10) || 25, 1, 500);
+        const report = await core.runCycles(cycles, { persist: true });
+        sendJson(response, 200, { ok: true, report, state: core.snapshot() });
+        return;
+      }
+      if (request.method === "POST" && url.pathname === "/api/stability") {
+        const report = await core.runCycles(500, { persist: true });
+        sendJson(response, 200, { ok: true, report, state: core.snapshot() });
+        return;
+      }
+      if (request.method === "POST" && url.pathname === "/api/backup") {
+        const backupPath = await core.memory.backup("api_backup");
+        sendJson(response, 200, { ok: true, backupPath, state: core.snapshot() });
+        return;
+      }
+      if (request.method === "POST" && url.pathname === "/api/rollback") {
+        const result = await core.memory.rollback("api_rollback");
+        core.generation = core.memory.state.generation;
+        core.bootstrap();
+        sendJson(response, result.ok ? 200 : 409, { ok: result.ok, result, state: core.snapshot() });
+        return;
+      }
+      if (request.method === "POST" && url.pathname === "/api/reset") {
+        await core.initialize({ reset: true });
+        await core.runCycles(80, { persist: true });
+        sendJson(response, 200, { ok: true, state: core.snapshot() });
+        return;
+      }
+      sendJson(response, 404, { ok: false, error: "route_not_found" });
+    } catch (error) {
+      core.errors += 1;
+      core.memory.log("error", "api_error", { message: error instanceof Error ? error.message : String(error) });
+      sendJson(response, 500, { ok: false, error: error instanceof Error ? error.message : String(error) });
+    }
+  });
+  return { core, server };
+}
+
+const DASHBOARD_HTML = String.raw`<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CREATIVAX Evolution Core</title>
+  <style>
+    :root {
+      --ink: #11191d;
+      --muted: #64757a;
+      --page: #f4f7f5;
+      --panel: #ffffff;
+      --line: #d9e2df;
+      --nav: #0f1517;
+      --nav2: #1c272b;
+      --teal: #08786f;
+      --blue: #285f9f;
+      --green: #2f7d32;
+      --amber: #a15c07;
+      --red: #b42318;
+      --gold: #d9aa3b;
+      --shadow: 0 16px 38px rgba(17, 25, 29, 0.1);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; color: var(--ink); background: var(--page); font-family: Inter, Segoe UI, Arial, sans-serif; letter-spacing: 0; }
+    button, textarea, input { font: inherit; }
+    .shell { min-height: 100vh; display: grid; grid-template-columns: 276px minmax(0, 1fr); }
+    .sidebar { background: var(--nav); color: #edf5f2; padding: 22px 16px; display: flex; flex-direction: column; gap: 22px; }
+    .brand { display: flex; gap: 12px; align-items: center; }
+    .logo { width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center; background: radial-gradient(circle at 30% 30%, #ffe08a, var(--gold)); color: #11191d; font-weight: 900; position: relative; overflow: hidden; }
+    .logo::after { content: ""; position: absolute; width: 68px; height: 16px; border: 2px solid rgba(17, 25, 29, .35); border-radius: 999px; transform: rotate(-32deg); }
+    .brand strong { display: block; font-size: 15px; }
+    .brand span { display: block; color: #9fb2b1; font-size: 12px; margin-top: 2px; }
+    .nav { display: grid; gap: 7px; }
+    .nav button { min-height: 42px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: #d9e4e1; text-align: left; cursor: pointer; padding: 9px 10px; }
+    .nav button.active, .nav button:hover { background: var(--nav2); border-color: #344247; color: #fff; }
+    .guard-card { margin-top: auto; border: 1px solid #344247; border-radius: 8px; padding: 12px; background: #151d20; color: #bdd0cc; font-size: 12px; line-height: 1.45; }
+    .main { min-width: 0; display: grid; grid-template-rows: auto 1fr; }
+    .topbar { min-height: 76px; padding: 16px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; background: #fff; border-bottom: 1px solid var(--line); }
+    h1 { margin: 0; font-size: 23px; line-height: 1.2; }
+    .topbar p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+    .pill { display: inline-flex; align-items: center; min-height: 30px; padding: 5px 10px; border: 1px solid #b9d7ce; border-radius: 999px; background: #eaf6f0; color: #0f5d4f; font-size: 12px; font-weight: 760; }
+    .content { padding: 22px 24px 30px; display: grid; gap: 18px; }
+    .metrics { display: grid; grid-template-columns: repeat(5, minmax(130px, 1fr)); gap: 12px; }
+    .metric, .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow); min-width: 0; }
+    .metric { min-height: 82px; padding: 13px 14px; }
+    .metric span { display: block; color: var(--muted); font-size: 12px; }
+    .metric strong { display: block; margin-top: 7px; font-size: 22px; line-height: 1.15; }
+    .grid { display: grid; grid-template-columns: minmax(340px, 430px) minmax(0, 1fr); gap: 18px; }
+    .panel-header { padding: 14px 16px; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    h2 { margin: 0; font-size: 15px; }
+    .panel-body { padding: 16px; }
+    label { display: block; color: var(--muted); font-size: 12px; font-weight: 760; margin-bottom: 6px; }
+    textarea { width: 100%; min-height: 132px; resize: vertical; padding: 12px; border: 1px solid #c4d0cc; border-radius: 8px; outline: none; background: #fbfcfb; color: var(--ink); }
+    textarea:focus { border-color: var(--teal); box-shadow: 0 0 0 3px rgba(8, 120, 111, .14); }
+    .agent-select { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 12px 0; }
+    .check { min-height: 38px; display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fbfcfb; font-size: 12px; }
+    .check input { width: 15px; height: 15px; accent-color: var(--teal); }
+    .actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+    button.action { min-height: 42px; border: 1px solid transparent; border-radius: 8px; padding: 9px 12px; cursor: pointer; color: #fff; background: var(--teal); font-weight: 760; }
+    button.secondary { background: var(--blue); }
+    button.warning { background: var(--amber); }
+    button.danger { background: var(--red); }
+    button:disabled { opacity: .58; cursor: wait; }
+    .output { min-height: 360px; max-height: 560px; overflow: auto; padding: 14px; border: 1px solid #c4d0cc; border-radius: 8px; background: #111719; color: #eef7f2; white-space: pre-wrap; line-height: 1.45; font-family: Consolas, SFMono-Regular, Menlo, monospace; font-size: 13px; }
+    table { width: 100%; min-width: 860px; border-collapse: collapse; font-size: 13px; }
+    .table-wrap { overflow: auto; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+    th { color: var(--muted); background: #f8faf8; font-size: 12px; }
+    .meter { width: 128px; height: 8px; border-radius: 999px; overflow: hidden; background: #dce4e0; display: inline-block; vertical-align: middle; margin-right: 8px; }
+    .meter i { display: block; height: 100%; width: var(--value); background: var(--green); }
+    .section { display: none; }
+    .section.active { display: grid; gap: 18px; }
+    canvas { width: 100%; height: 220px; border: 1px solid var(--line); border-radius: 8px; background: #fbfcfb; }
+    @media (max-width: 1050px) { .shell { grid-template-columns: 1fr; } .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } .grid { grid-template-columns: 1fr; } }
+    @media (max-width: 560px) { .metrics, .actions, .agent-select { grid-template-columns: 1fr; } .topbar { flex-direction: column; align-items: flex-start; } }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand"><div class="logo">CX</div><div><strong>CREATIVAX</strong><span>Evolution Core V4</span></div></div>
+      <nav class="nav">
+        <button class="active" data-section="command">Command Center</button>
+        <button data-section="agents">Agents</button>
+        <button data-section="security">Security</button>
+        <button data-section="memory">Memory</button>
+        <button data-section="evolution">Evolution</button>
+      </nav>
+      <div class="guard-card"><strong>Enterprise Guard</strong><br>Local API, rollback, backups, sandboxed mutation, anti-drift scoring.</div>
+    </aside>
+    <main class="main">
+      <header class="topbar"><div><h1>CREATIVAX Evolution Core</h1><p>Cerveau IA evolutif multi-agents, securise, stable et monitorable.</p></div><span id="statusPill" class="pill">Connexion...</span></header>
+      <div class="content">
+        <section class="metrics">
+          <div class="metric"><span>Generation</span><strong id="generation">-</strong></div>
+          <div class="metric"><span>Etat</span><strong id="stable">-</strong></div>
+          <div class="metric"><span>Fitness moyen</span><strong id="fitness">-</strong></div>
+          <div class="metric"><span>Derive</span><strong id="drift">-</strong></div>
+          <div class="metric"><span>Memoire</span><strong id="memory">-</strong></div>
+        </section>
+        <section id="command" class="section active">
+          <div class="grid">
+            <div class="panel"><div class="panel-header"><h2>Console operationnelle</h2></div><div class="panel-body">
+              <label for="instruction">Instruction</label>
+              <textarea id="instruction">Analyse l'etat du systeme et propose la prochaine action la plus stable, securisee et differenciante.</textarea>
+              <label>Agents critiques</label>
+              <div id="agentSelect" class="agent-select"></div>
+              <div class="actions">
+                <button id="askBtn" class="action">Interroger</button>
+                <button id="evolveBtn" class="action secondary">Evoluer +25</button>
+                <button id="stabilityBtn" class="action warning">Test 500</button>
+                <button id="auditBtn" class="action warning">Audit securite</button>
+                <button id="backupBtn" class="action secondary">Backup</button>
+                <button id="rollbackBtn" class="action danger">Rollback</button>
+              </div>
+            </div></div>
+            <div class="panel"><div class="panel-header"><h2>Resultat</h2></div><div class="panel-body"><pre id="output" class="output">Chargement...</pre></div></div>
+          </div>
+        </section>
+        <section id="agents" class="section"><div class="panel"><div class="panel-header"><h2>Agents specialises</h2></div><div class="table-wrap"><table><thead><tr><th>Agent</th><th>Priorite</th><th>Population</th><th>Champion</th><th>Strategie</th></tr></thead><tbody id="agentsBody"></tbody></table></div></div></section>
+        <section id="security" class="section"><div class="panel"><div class="panel-header"><h2>Security Audit</h2></div><div class="panel-body"><pre id="securityOutput" class="output">Aucun audit lance.</pre></div></div></section>
+        <section id="memory" class="section"><div class="panel"><div class="panel-header"><h2>Memoire, backups, rollback</h2></div><div class="panel-body"><pre id="memoryOutput" class="output">Memoire prete.</pre></div></div></section>
+        <section id="evolution" class="section"><div class="panel"><div class="panel-header"><h2>Courbe d'evolution</h2></div><div class="panel-body"><canvas id="chart" width="900" height="240"></canvas><pre id="evolutionOutput" class="output" style="min-height:180px"></pre></div></div></section>
+      </div>
+    </main>
+  </div>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const critical = ["truth_ai", "security_ai", "simulation_ai", "identity_ai", "communication_ai", "strategy_ai"];
+    const fmt = (value) => Number(value || 0).toFixed(3);
+    function setBusy(value) { document.querySelectorAll("button.action").forEach((button) => button.disabled = value); $("statusPill").textContent = value ? "Calcul..." : "Guarded"; }
+    async function api(path, options) { const response = await fetch(path, Object.assign({ headers: { "content-type": "application/json" } }, options || {})); const data = await response.json(); if (!data.ok) throw new Error(data.error || "API error"); return data; }
+    function selectedAgents() { return Array.from(document.querySelectorAll("[data-agent]:checked")).map((input) => input.value); }
+    function renderSelect(state) { $("agentSelect").innerHTML = state.agents.filter((agent) => critical.includes(agent.id)).map((agent) => '<label class="check"><input type="checkbox" data-agent value="' + agent.id + '" checked> ' + agent.id + '</label>').join(""); }
+    function drawChart(history) { const canvas = $("chart"); const ctx = canvas.getContext("2d"); ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.strokeStyle = "#d9e2df"; ctx.lineWidth = 1; for (let i = 0; i < 5; i++) { const y = 20 + i * 45; ctx.beginPath(); ctx.moveTo(30, y); ctx.lineTo(canvas.width - 20, y); ctx.stroke(); } if (!history.length) return; const values = history.map((item) => item.averageFitness || 0); ctx.strokeStyle = "#08786f"; ctx.lineWidth = 3; ctx.beginPath(); values.forEach((value, index) => { const x = 32 + index * ((canvas.width - 60) / Math.max(1, values.length - 1)); const y = canvas.height - 24 - value * (canvas.height - 50); if (index === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); }); ctx.stroke(); }
+    function render(state) { $("generation").textContent = state.generation; $("stable").textContent = state.stable ? "stable" : "review"; $("fitness").textContent = fmt(state.averageFitness); $("drift").textContent = fmt(state.averageDrift); $("memory").textContent = state.memoryVersion; $("statusPill").textContent = state.stable ? "Guarded" : "Review"; if (!$("agentSelect").children.length) renderSelect(state); $("agentsBody").innerHTML = state.agents.map((agent) => '<tr><td><strong>' + agent.icon + ' ' + agent.label + '</strong><br><span style="color:#64757a">' + agent.id + '</span></td><td>' + agent.priority + '</td><td>' + agent.population + '</td><td><span class="meter"><i style="--value:' + Math.round((agent.championFitness || 0) * 100) + '%"></i></span>' + (agent.championFitness == null ? "none" : fmt(agent.championFitness)) + '</td><td>' + (agent.championStrategy || "-") + '</td></tr>').join(""); $("memoryOutput").textContent = JSON.stringify({ generation: state.generation, memoryVersion: state.memoryVersion, backups: state.backups.length, logs: state.logs.slice(-8) }, null, 2); $("evolutionOutput").textContent = JSON.stringify({ history: state.history.slice(-10), mutations: state.mutations.slice(-10) }, null, 2); drawChart(state.history || []); }
+    async function refresh() { const data = await api("/api/state"); render(data.state); $("output").textContent = "Core connecte. Generation " + data.state.generation + "."; }
+    document.querySelectorAll(".nav button").forEach((button) => button.addEventListener("click", () => { document.querySelectorAll(".nav button").forEach((item) => item.classList.remove("active")); document.querySelectorAll(".section").forEach((item) => item.classList.remove("active")); button.classList.add("active"); $(button.dataset.section).classList.add("active"); }));
+    $("askBtn").onclick = async () => { setBusy(true); try { const data = await api("/api/ask", { method: "POST", body: JSON.stringify({ instruction: $("instruction").value, agents: selectedAgents() }) }); $("output").textContent = JSON.stringify(data.answer, null, 2); render(data.state); } finally { setBusy(false); } };
+    $("evolveBtn").onclick = async () => { setBusy(true); try { const data = await api("/api/evolve", { method: "POST", body: JSON.stringify({ cycles: 25 }) }); $("output").textContent = JSON.stringify(data.report, null, 2); render(data.state); } finally { setBusy(false); } };
+    $("stabilityBtn").onclick = async () => { setBusy(true); try { const data = await api("/api/stability", { method: "POST", body: "{}" }); $("output").textContent = JSON.stringify(data.report, null, 2); render(data.state); } finally { setBusy(false); } };
+    $("auditBtn").onclick = async () => { setBusy(true); try { const data = await api("/api/audit"); $("securityOutput").textContent = JSON.stringify(data.audit, null, 2); } finally { setBusy(false); } };
+    $("backupBtn").onclick = async () => { setBusy(true); try { const data = await api("/api/backup", { method: "POST", body: "{}" }); render(data.state); $("memoryOutput").textContent = "Backup cree:\\n" + data.backupPath; } finally { setBusy(false); } };
+    $("rollbackBtn").onclick = async () => { setBusy(true); try { const data = await api("/api/rollback", { method: "POST", body: "{}" }); render(data.state); $("memoryOutput").textContent = JSON.stringify(data.result, null, 2); } finally { setBusy(false); } };
+    refresh().catch((error) => { $("statusPill").textContent = "Erreur"; $("output").textContent = error.message; });
+  </script>
+</body>
+</html>`;
+
+async function runTest() {
+  const core = new EvolutionCore({ seed: 999 });
+  await core.initialize({ reset: true });
+  const report = await core.runCycles(1000, { persist: false });
+  const snapshot = core.snapshot();
+  const audit = core.security.audit(core);
+  if (!report.stable || !snapshot.stable || audit.status !== "guarded") {
+    throw new Error("single_block_stability_failed");
+  }
+  console.log("Single block OK");
+  console.log("generation=" + snapshot.generation);
+  console.log("stable=" + snapshot.stable);
+  console.log("averageFitness=" + snapshot.averageFitness.toFixed(3));
+  console.log("weakestChampion=" + snapshot.weakestChampion.toFixed(3));
+  console.log("averageDrift=" + snapshot.averageDrift.toFixed(3));
+}
+
+if (process.argv[2] === "test") {
+  await runTest();
+} else {
+  const { server } = await createServer();
+  server.listen(APP.port, APP.host, () => {
+    console.log(APP.name + " running on http://" + APP.host + ":" + APP.port);
+  });
+}

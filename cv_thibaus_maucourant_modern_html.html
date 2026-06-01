@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CV - Thibaut Calmettes</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: Arial, sans-serif;
+      background: #f2f5f9;
+      color: #1f2937;
+      padding: 40px;
+    }
+
+    .cv {
+      max-width: 1100px;
+      margin: auto;
+      background: white;
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 10px 35px rgba(0,0,0,0.12);
+    }
+
+    .left {
+      background: linear-gradient(180deg, #0f172a, #111827);
+      color: white;
+      padding: 35px;
+    }
+
+    .right {
+      padding: 40px;
+    }
+
+    .profile {
+      text-align: center;
+      margin-bottom: 35px;
+    }
+
+    .profile h1 {
+      font-size: 32px;
+      margin-bottom: 10px;
+      letter-spacing: 1px;
+    }
+
+    .profile p {
+      color: #cbd5e1;
+      font-size: 15px;
+      line-height: 1.6;
+    }
+
+    .section {
+      margin-bottom: 30px;
+    }
+
+    .section h2 {
+      font-size: 16px;
+      margin-bottom: 15px;
+      color: #38bdf8;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .contact p,
+    .skills li,
+    .soft li,
+    .langues li,
+    .interest li {
+      margin-bottom: 10px;
+      line-height: 1.5;
+      font-size: 14px;
+    }
+
+    ul {
+      padding-left: 18px;
+    }
+
+    .title {
+      margin-bottom: 25px;
+    }
+
+    .title h2 {
+      font-size: 30px;
+      color: #0f172a;
+      margin-bottom: 10px;
+    }
+
+    .title p {
+      color: #475569;
+      line-height: 1.7;
+      font-size: 15px;
+    }
+
+    .card {
+      background: #f8fafc;
+      border-left: 5px solid #2563eb;
+      padding: 22px;
+      margin-bottom: 22px;
+      border-radius: 12px;
+    }
+
+    .card h3 {
+      font-size: 20px;
+      margin-bottom: 8px;
+      color: #111827;
+    }
+
+    .card h4 {
+      color: #2563eb;
+      margin-bottom: 10px;
+      font-size: 15px;
+    }
+
+    .card p,
+    .card li {
+      color: #374151;
+      line-height: 1.7;
+      font-size: 15px;
+    }
+
+    .highlight {
+      background: linear-gradient(135deg, #2563eb, #0ea5e9);
+      color: white;
+      padding: 25px;
+      border-radius: 14px;
+      margin-bottom: 30px;
+    }
+
+    .highlight h2 {
+      margin-bottom: 15px;
+      font-size: 22px;
+    }
+
+    .highlight p {
+      line-height: 1.8;
+      font-size: 15px;
+    }
+
+    .badge {
+      display: inline-block;
+      background: #dbeafe;
+      color: #1d4ed8;
+      padding: 8px 14px;
+      border-radius: 999px;
+      margin: 5px;
+      font-size: 13px;
+      font-weight: bold;
+    }
+
+    .footer {
+      text-align: center;
+      margin-top: 20px;
+      color: #64748b;
+      font-size: 13px;
+    }
+
+    @media (max-width: 900px) {
+      .cv {
+        grid-template-columns: 1fr;
+      }
+
+      body {
+        padding: 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="cv">
+    <div class="left">
+      <div class="profile">
+        <h1>THIBAD MAUCOURANT</h1>
+        <p>Passionné IA • No-Code • Codex • Innovation numérique</p>
+      </div>
+
+      <div class="section contact">
+        <h2>Contact</h2>
+        <p>📍 Tauriac (81630)</p>
+        <p>📧 thibaum81@gmail.com</p>
+        <p>📞 06 41 03 20 84</p>
+        <p>🎂 19 ans</p>
+      </div>
+
+      <div class="section">
+        <h2>Langue</h2>
+        <ul class="langues">
+          <li>Français</li>
+        </ul>
+      </div>
+
+      <div class="section">
+        <h2>Savoir-faire</h2>
+        <ul class="skills">
+          <li>Utilisation d'outils IA et no-code</li>
+          <li>Utilisation de Codex</li>
+          <li>Création de projets numériques</li>
+          <li>Dashboards interactifs</li>
+          <li>Automatisation de tâches</li>
+          <li>Tests et amélioration systèmes</li>
+          <li>Organisation du travail</li>
+          <li>Travail manuel et précision</li>
+        </ul>
+      </div>
+
+      <div class="section">
+        <h2>Savoir-être</h2>
+        <ul class="soft">
+          <li>Sérieux</li>
+          <li>Autonome</li>
+          <li>Motivé</li>
+          <li>Curieux</li>
+          <li>Créatif</li>
+          <li>Capacité d’adaptation</li>
+          <li>Esprit d’apprentissage</li>
+        </ul>
+      </div>
+
+      <div class="section">
+        <h2>Centres d’intérêt</h2>
+        <ul class="interest">
+          <li>Intelligence artificielle</li>
+          <li>Nouvelles technologies</li>
+          <li>Innovation numérique</li>
+          <li>Musique</li>
+          <li>Arts créatifs</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="right">
+      <div class="title">
+        <h2>Profil</h2>
+        <p>
+          Passionné par les nouvelles technologies, l’intelligence artificielle et les systèmes numériques,
+          je développe actuellement plusieurs projets personnels en no-code avec Codex.
+          
+          Je travaille principalement sur un projet IA évolutif appelé <strong>CREATIVAX Evolution Core</strong>,
+          actuellement en cours de développement.
+        </p>
+      </div>
+
+      <div class="highlight">
+        <h2>Projet principal : CREATIVAX Evolution Core</h2>
+        <p>
+          Développement d’un système IA multi-agents conçu principalement avec Codex et des outils IA génératifs.
+          
+          L’objectif est de créer un système plus évolutif, adaptable et performant que de nombreux outils déjà présents sur le marché.
+          
+          Le projet est encore en développement afin de continuer à améliorer ses performances, sa stabilité,
+          ses capacités d’adaptation métier et son système de sécurité.
+        </p>
+      </div>
+
+      <div class="card">
+        <h3>Ce que je recherche</h3>
+        <p>
+          Je recherche une entreprise ou un projet en <strong>télétravail</strong>
+          dans les domaines du no-code, de l’intelligence artificielle ou du numérique.
+        </p>
+        <br>
+        <p>
+          N’ayant actuellement pas de véhicule, le télétravail représente la solution la plus adaptée pour moi.
+        </p>
+        <br>
+        <p>
+          Si nécessaire pour le poste, l’entreprise peut également fournir un abonnement Codex
+          ou les outils nécessaires au travail demandé.
+        </p>
+      </div>
+
+      <div class="card">
+        <h3>Projet IA évolutif – CREATIVAX Evolution Core</h3>
+        <h4>Projet personnel – En cours de développement</h4>
+
+        <ul>
+          <li>Systèmes IA multi-agents</li>
+          <li>Adaptation automatique selon différents métiers</li>
+          <li>Dashboards interactifs</li>
+          <li>Sécurité et consensus adaptatif</li>
+          <li>Mémoire et évolution du système</li>
+          <li>Tests de stabilité et optimisation</li>
+          <li>Architecture no-code via Codex</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h3>Petit jeu de calcul</h3>
+        <h4>Projet d’entraînement personnel</h4>
+
+        <p>
+          Création d’un petit jeu de calcul simple afin d’apprendre différentes logiques
+          de création et d’organisation de projets numériques avec Codex.
+        </p>
+      </div>
+
+      <div class="card">
+        <h3>Expériences professionnelles</h3>
+
+        <h4>Ideal PVC – Stagiaire usine menuiseries (2023–2024)</h4>
+        <ul>
+          <li>Contrôle de découpe</li>
+          <li>Préparation de menuiseries</li>
+          <li>Organisation du matériel</li>
+          <li>Respect des consignes techniques</li>
+        </ul>
+
+        <br>
+
+        <h4>Sunroc – Stage menuiserie (2023)</h4>
+        <ul>
+          <li>Utilisation d’outils de découpe</li>
+          <li>Pose de menuiseries</li>
+          <li>Finitions et dépannage</li>
+        </ul>
+
+        <br>
+
+        <h4>Montelliet Agencement – Stage pose menuiseries (2022)</h4>
+        <ul>
+          <li>Installation et pose</li>
+          <li>Travaux de finition</li>
+          <li>Organisation chantier</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h3>Formation</h3>
+        <h4>CAP Menuisier Aluminium Verre</h4>
+        <p>Lycée Professionnel Le Sidobre – Castres</p>
+        <p>Mention Assez Bien</p>
+      </div>
+
+      <div>
+        <span class="badge">No-Code</span>
+        <span class="badge">IA</span>
+        <span class="badge">Codex</span>
+        <span class="badge">Multi-Agents</span>
+        <span class="badge">Télétravail</span>
+        <span class="badge">Innovation</span>
+      </div>
+
+      <div class="footer">
+        CV moderne – Thibaud Maucourant
+      </div>
+    </div>
+  </div>
+</body>
+</html>
